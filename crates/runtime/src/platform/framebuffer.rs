@@ -1175,7 +1175,16 @@ mod tests {
             let mut output = vec![0; 32 * 7];
             blit_scaled(&source, 5, 7, &mut output, 5, 7, 32, rgba(), rotated);
             let mut expected = output.clone();
-            blit_native(&source, 5, 7, &mut expected, 32, [0, 1, 2, 3], rotated, 255);
+            blit_native(
+                &source,
+                5,
+                7,
+                &mut expected,
+                32,
+                [0, 1, 2, 3],
+                rotated,
+                scanline_keep(),
+            );
             assert_eq!(output, expected);
         }
     }
