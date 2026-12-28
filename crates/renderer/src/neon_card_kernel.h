@@ -33,7 +33,8 @@ static inline F select(uint32x4_t mask, F yes, F no) { return vbslq_f32(mask, ye
 
 static inline F normalized(const struct Shader *sp, uint32x4_t bytes) {
     const float *lut = sp->byte_fractions;
-    if (!lut) return vcvtq_f32_u32(bytes) / S(255);
+    if (!lut)
+        return vcvtq_f32_u32(bytes) / S(255);
     float values[4] = {lut[vgetq_lane_u32(bytes, 0)], lut[vgetq_lane_u32(bytes, 1)],
                        lut[vgetq_lane_u32(bytes, 2)], lut[vgetq_lane_u32(bytes, 3)]};
     return vld1q_f32(values);
@@ -121,8 +122,8 @@ static inline F foil(const struct Shader *sp, F u, F v) {
     return high(high(a, high(b, high(c, high(d, S(0))))) + S(2.2f) * (a + b + c + d), S(0));
 }
 
-static inline F noise_axis(uint32x4_t indices, const float *values,
-                          uint32_t count, float size, float scale) {
+static inline F noise_axis(uint32x4_t indices, const float *values, uint32_t count, float size,
+                           float scale) {
     uint32_t a = vgetq_lane_u32(indices, 0), b = vgetq_lane_u32(indices, 1);
     uint32_t c = vgetq_lane_u32(indices, 2), d = vgetq_lane_u32(indices, 3);
     if (values && a < count && b < count && c < count && d < count) {
@@ -136,10 +137,9 @@ static inline F noise(const struct Shader *sp, F u, F v, float scale,
                       const struct NoiseAxes *axes) {
     uint32x4_t column = vcvtq_u32_f32(u * S(sp->texture[0]));
     uint32x4_t row = vcvtq_u32_f32(v * S(sp->texture[1]));
-    F x = noise_axis(column, axes ? axes->x : NULL, axes ? axes->columns : 0,
-                     sp->texture[0], scale);
-    F y = noise_axis(row, axes ? axes->y : NULL, axes ? axes->rows : 0,
-                     sp->texture[1], scale);
+    F x =
+        noise_axis(column, axes ? axes->x : NULL, axes ? axes->columns : 0, sp->texture[0], scale);
+    F y = noise_axis(row, axes ? axes->y : NULL, axes ? axes->rows : 0, sp->texture[1], scale);
     F ax = x + S(sp->offsets[0]), ay = y + S(sp->offsets[1]);
     F bx = x + S(sp->offsets[2]), by = y + S(sp->offsets[3]);
     F cx = x + S(sp->offsets[4]), cy = y + S(sp->offsets[5]);
@@ -151,9 +151,10 @@ static inline F noise(const struct Shader *sp, F u, F v, float scale,
 }
 
 // Each batch contains only visible source samples from one draw, in draw order.
-static inline __attribute__((always_inline)) void
-shade_effect(uint32_t effect, const struct Shader *sp, struct Batch *batch, size_t count,
-             const struct NoiseAxes *axes) {
+static inline __attribute__((always_inline)) void shade_effect(uint32_t effect,
+                                                               const struct Shader *sp,
+                                                               struct Batch *batch, size_t count,
+                                                               const struct NoiseAxes *axes) {
     const uint32x4_t byte = vdupq_n_u32(255);
     for (size_t i = 0; i < count; i += 4) {
         uint32x4_t packed = vld1q_u32(batch->rgba + i);

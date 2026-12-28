@@ -23,13 +23,16 @@ void *__real_memmove(void *dest, const void *src, size_t size);
 
 static void record_copy(uintptr_t caller, size_t size, unsigned move) {
     // libc copies during TLS initialization, before thread-local access is valid.
-    if (!atomic_load_explicit(&active, memory_order_relaxed)) return;
-    if (!enabled) return;
+    if (!atomic_load_explicit(&active, memory_order_relaxed))
+        return;
+    if (!enabled)
+        return;
     size_t slot = ((caller >> 2) ^ move) % ENTRY_COUNT;
     for (size_t i = 0; i < ENTRY_COUNT; ++i) {
         struct copy_entry *entry = &entries[(slot + i) % ENTRY_COUNT];
         if (!entry->calls || (entry->caller == caller && entry->move == move)) {
-            if (!entry->calls) entry->bytes = 0;
+            if (!entry->calls)
+                entry->bytes = 0;
             entry->caller = caller;
             entry->move = move;
             entry->calls++;
@@ -40,21 +43,21 @@ static void record_copy(uintptr_t caller, size_t size, unsigned move) {
     dropped++;
 }
 
-__attribute__((noinline))
-void *__wrap_memcpy(void *dest, const void *src, size_t size) {
+__attribute__((noinline)) void *__wrap_memcpy(void *dest, const void *src, size_t size) {
     record_copy((uintptr_t)__builtin_extract_return_addr(__builtin_return_address(0)), size, 0);
     return __real_memcpy(dest, src, size);
 }
 
-__attribute__((noinline))
-void *__wrap_memmove(void *dest, const void *src, size_t size) {
+__attribute__((noinline)) void *__wrap_memmove(void *dest, const void *src, size_t size) {
     record_copy((uintptr_t)__builtin_extract_return_addr(__builtin_return_address(0)), size, 1);
     return __real_memmove(dest, src, size);
 }
 
 int balatro_copy_trace_begin(void) {
-    if (atomic_flag_test_and_set(&owned)) return 0;
-    for (size_t i = 0; i < ENTRY_COUNT; ++i) entries[i].calls = 0;
+    if (atomic_flag_test_and_set(&owned))
+        return 0;
+    for (size_t i = 0; i < ENTRY_COUNT; ++i)
+        entries[i].calls = 0;
     dropped = 0;
     enabled = 1;
     atomic_store_explicit(&active, 1, memory_order_relaxed);

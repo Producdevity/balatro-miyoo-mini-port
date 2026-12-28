@@ -6,8 +6,14 @@ ROOT=$(CDPATH='' cd -- "$ROOT/.." && pwd)
 TARGET=armv7-unknown-linux-musleabihf
 LUA_ROOT=${BALATRO_LUAJIT_DIR:-$ROOT/target/luajit-armv7-musl}
 
-command -v cargo >/dev/null 2>&1 || { echo "cargo is required" >&2; exit 1; }
-command -v cargo-zigbuild >/dev/null 2>&1 || { echo "cargo-zigbuild is required" >&2; exit 1; }
+command -v cargo >/dev/null 2>&1 || {
+    echo "cargo is required" >&2
+    exit 1
+}
+command -v cargo-zigbuild >/dev/null 2>&1 || {
+    echo "cargo-zigbuild is required" >&2
+    exit 1
+}
 
 cd "$ROOT"
 "$ROOT/scripts/build-luajit.sh"

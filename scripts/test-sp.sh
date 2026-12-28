@@ -1,7 +1,11 @@
 #!/bin/sh
 set -eu
 SP_HOST=${SP_HOST:-muos-sp}
-case "$SP_HOST" in ''|-*) echo 'Invalid SP_HOST' >&2; exit 1 ;; esac
+case "$SP_HOST" in '' | -*)
+    echo 'Invalid SP_HOST' >&2
+    exit 1
+    ;;
+esac
 export COPYFILE_DISABLE=1
 
 ROOT=$(dirname -- "$0")
@@ -12,8 +16,11 @@ GAME_REL='Roms/PORTS/Games/Balatro/Balatro'
 INSTALL_TEST=${INSTALL_TEST:-off}
 case "$INSTALL_TEST" in
     off) ;;
-    cold|warm) GAME_REL='Roms/PORTS/Games/Balatro/Balatro.exe' ;;
-    *) echo 'INSTALL_TEST must be off, cold or warm' >&2; exit 1 ;;
+    cold | warm) GAME_REL='Roms/PORTS/Games/Balatro/Balatro.exe' ;;
+    *)
+        echo 'INSTALL_TEST must be off, cold or warm' >&2
+        exit 1
+        ;;
 esac
 GAME_CACHE=/tmp/balatro-miyoo-game
 RESULTS=$ROOT/artifacts/sp-test/$(date +%Y%m%d-%H%M%S)
@@ -81,9 +88,12 @@ case "$CONTROLS_TEST" in
     *) AUTOPLAY_TEST_BLIND_CHIPS=${AUTOPLAY_TEST_BLIND_CHIPS:-1} ;;
 esac
 case "$INPUT_FIXTURE" in
-    0|1) ;;
+    0 | 1) ;;
     rapid-input) CONTROLS_TEST=evdev-input ;;
-    *) echo 'INPUT_FIXTURE must be 0, 1 or rapid-input' >&2; exit 1 ;;
+    *)
+        echo 'INPUT_FIXTURE must be 0, 1 or rapid-input' >&2
+        exit 1
+        ;;
 esac
 AUDIO_CAPTURE=${AUDIO_CAPTURE:-1}
 FETCH_AUDIO=${FETCH_AUDIO:-0}
@@ -95,75 +105,126 @@ GC_STEP_KIB=${GC_STEP_KIB:-128}
 PREPARED_NEON=${PREPARED_NEON:-1}
 
 case "$LAYER_PAIRS" in
-    0|1) ;;
-    *) echo 'LAYER_PAIRS must be 0 or 1' >&2; exit 1 ;;
+    0 | 1) ;;
+    *)
+        echo 'LAYER_PAIRS must be 0 or 1' >&2
+        exit 1
+        ;;
 esac
 case "$GC_STEP_KIB" in
-    32|64|128|256) ;;
-    *) echo 'GC_STEP_KIB must be 32, 64, 128 or 256' >&2; exit 1 ;;
+    32 | 64 | 128 | 256) ;;
+    *)
+        echo 'GC_STEP_KIB must be 32, 64, 128 or 256' >&2
+        exit 1
+        ;;
 esac
 case "$PREPARED_NEON" in
-    0|1) ;;
-    *) echo 'PREPARED_NEON must be 0 or 1' >&2; exit 1 ;;
+    0 | 1) ;;
+    *)
+        echo 'PREPARED_NEON must be 0 or 1' >&2
+        exit 1
+        ;;
 esac
 case "$NOISE_AXES:$FETCH_AUDIO" in
     [01]:[01]) ;;
-    *) echo 'NOISE_AXES and FETCH_AUDIO must be 0 or 1' >&2; exit 1 ;;
+    *)
+        echo 'NOISE_AXES and FETCH_AUDIO must be 0 or 1' >&2
+        exit 1
+        ;;
 esac
 
 case "$OPACITY_CACHE_ENTRIES" in
-    64|128|256|512) ;;
-    *) echo 'OPACITY_CACHE_ENTRIES must be 64, 128, 256 or 512' >&2; exit 1 ;;
+    64 | 128 | 256 | 512) ;;
+    *)
+        echo 'OPACITY_CACHE_ENTRIES must be 64, 128, 256 or 512' >&2
+        exit 1
+        ;;
 esac
 
 case "$RENDER_WIDTH:$RENDER_HEIGHT" in
-    320:240|640:480) ;;
-    *) echo 'test resolution must be 320x240 or 640x480' >&2; exit 1 ;;
+    320:240 | 640:480) ;;
+    *)
+        echo 'test resolution must be 320x240 or 640x480' >&2
+        exit 1
+        ;;
 esac
 case "$AUDIO_PRIORITY" in
-    normal|realtime) ;;
-    *) echo 'AUDIO_PRIORITY must be normal or realtime' >&2; exit 1 ;;
+    normal | realtime) ;;
+    *)
+        echo 'AUDIO_PRIORITY must be normal or realtime' >&2
+        exit 1
+        ;;
 esac
 case "$AUDIO_CAPTURE" in
-    0|1) ;;
-    *) echo 'AUDIO_CAPTURE must be 0 or 1' >&2; exit 1 ;;
+    0 | 1) ;;
+    *)
+        echo 'AUDIO_CAPTURE must be 0 or 1' >&2
+        exit 1
+        ;;
 esac
 case "$PCM_CACHE" in
-    0|1) ;;
-    *) echo 'PCM_CACHE must be 0 or 1' >&2; exit 1 ;;
+    0 | 1) ;;
+    *)
+        echo 'PCM_CACHE must be 0 or 1' >&2
+        exit 1
+        ;;
 esac
 case "$NATIVE_PROFILE_THREAD" in
-    main|raster) ;;
-    *) echo 'NATIVE_PROFILE_THREAD must be main or raster' >&2; exit 1 ;;
+    main | raster) ;;
+    *)
+        echo 'NATIVE_PROFILE_THREAD must be main or raster' >&2
+        exit 1
+        ;;
 esac
 
 case "$VERIFY_RASTER:$SHADER_BATCH:$PREPARED_CARDS:$PLAIN_AFFINE" in
     [01]:[01]:[01]:[01]) ;;
-    *) echo 'Raster test switches must be 0 or 1' >&2; exit 1 ;;
+    *)
+        echo 'Raster test switches must be 0 or 1' >&2
+        exit 1
+        ;;
 esac
 case "$SHADER_NUMERIC:$AFFINE_SPANS:$NEON_SPRITES:$SPRITE_ALPHA:$FLAME_CACHE:$NATIVE_PRESENT:$ROTATE_180:$ROW_FILL" in
     [01]:[01]:[01]:[01]:[01]:[01]:[01]:[01]) ;;
-    *) echo 'Shader and sprite switches must be 0 or 1' >&2; exit 1 ;;
+    *)
+        echo 'Shader and sprite switches must be 0 or 1' >&2
+        exit 1
+        ;;
 esac
 case "$CORE_DUMP_KB" in
-    ''|*[!0-9]*) echo 'CORE_DUMP_KB must be an integer' >&2; exit 1 ;;
+    '' | *[!0-9]*)
+        echo 'CORE_DUMP_KB must be an integer' >&2
+        exit 1
+        ;;
 esac
 case "$BULK_CLEAR:$OUTER_CLEAR:$DEFER_FLAME:$GC_OVERLAP:$CARD_OCCLUSION:$FLAME_SIMD:$SPRITE_SPANS:$FUSED_SHADER:$LAYER_ELISION:$FRAME_PIPELINE" in
     [01]:[01]:[01]:[01]:[01]:[01]:[01]:[01]:[01]:[02]) ;;
-    *) echo 'Frame switches must be 0 or 1; FRAME_PIPELINE accepts 0 or 2' >&2; exit 1 ;;
+    *)
+        echo 'Frame switches must be 0 or 1; FRAME_PIPELINE accepts 0 or 2' >&2
+        exit 1
+        ;;
 esac
 case "$PACKED_PIXELS:$SHADER_WORKER:$DIRECT_PRESENT" in
     [01]:[01]:[01]) ;;
-    *) echo 'Pixel switches must be 0 or 1' >&2; exit 1 ;;
+    *)
+        echo 'Pixel switches must be 0 or 1' >&2
+        exit 1
+        ;;
 esac
 case "$SHADER_WORKER_MIN_PIXELS" in
-    ''|*[!0-9]*) echo 'SHADER_WORKER_MIN_PIXELS must be an integer' >&2; exit 1 ;;
+    '' | *[!0-9]*)
+        echo 'SHADER_WORKER_MIN_PIXELS must be an integer' >&2
+        exit 1
+        ;;
 esac
 if [ "$SHADER_WORKER_MIN_PIXELS" -lt 256 ] || [ "$SHADER_WORKER_MIN_PIXELS" -gt 65536 ]; then
     echo 'SHADER_WORKER_MIN_PIXELS must be between 256 and 65536' >&2
     exit 1
 fi
-[ "$CORE_DUMP_KB" -le 131072 ] || { echo 'Core dumps are limited to 128 MiB' >&2; exit 1; }
+[ "$CORE_DUMP_KB" -le 131072 ] || {
+    echo 'Core dumps are limited to 128 MiB' >&2
+    exit 1
+}
 
 if [ "${SKIP_PACKAGE:-0}" != 1 ]; then
     "$ROOT/scripts/package.sh" >/dev/null
@@ -625,21 +686,21 @@ if [ "$CONTROLS_TEST" != 0 ]; then
     }
     if [ "$CONTROLS_TEST" = layout ]; then
         if ! grep -q 'PASS: main menu button bounds' "$RESULTS/runtime.log" ||
-           ! grep -q 'PASS: shop tooltip placement and animated text metrics' "$RESULTS/runtime.log"; then
+            ! grep -q 'PASS: shop tooltip placement and animated text metrics' "$RESULTS/runtime.log"; then
             echo "Menu and shop checks did not both finish: $RESULTS" >&2
             exit 1
         fi
     fi
     if [ "$CONTROLS_TEST" = scoring ]; then
         if ! grep -q 'PASS: hand and bottom action spacing' "$RESULTS/runtime.log" ||
-           ! grep -q 'PASS: scoring cards remain below owned cards' "$RESULTS/runtime.log"; then
+            ! grep -q 'PASS: scoring cards remain below owned cards' "$RESULTS/runtime.log"; then
             echo "Hand and scoring checks did not both finish: $RESULTS" >&2
             exit 1
         fi
     fi
     if [ "$CONTROLS_TEST" = languages-play ]; then
         if ! grep -q 'PASS: all language menu transitions' "$RESULTS/runtime.log" ||
-           ! grep -q 'PASS: translated round and shop' "$RESULTS/runtime.log"; then
+            ! grep -q 'PASS: translated round and shop' "$RESULTS/runtime.log"; then
             echo "Language and gameplay checks did not both finish: $RESULTS" >&2
             exit 1
         fi

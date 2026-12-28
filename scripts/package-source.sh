@@ -15,7 +15,7 @@ mkdir -p "$SOURCE/.cargo"
 git -C "$ROOT" archive HEAD | tar -x -C "$SOURCE"
 (
     cd "$SOURCE"
-    cargo vendor --locked --versioned-dirs vendor > .cargo/config.toml
+    cargo vendor --locked --versioned-dirs vendor >.cargo/config.toml
 )
 
 SLEEF=$ROOT/target/sleef-armv7-musl

@@ -9,7 +9,8 @@ static inline uint8x8_t rgba_div255(uint16x8_t x) {
 }
 
 static inline uint32x4_t rgba_tint(uint32x4_t source, uint32_t tint, uint32_t white_mask) {
-    if (white_mask) source |= vdupq_n_u32(0x00ffffff);
+    if (white_mask)
+        source |= vdupq_n_u32(0x00ffffff);
     uint8x16_t src = vreinterpretq_u8_u32(source);
     uint8x16_t color = vreinterpretq_u8_u32(vdupq_n_u32(tint));
     uint8x8_t lo = rgba_div255(vmull_u8(vget_low_u8(src), vget_low_u8(color)));
@@ -18,7 +19,7 @@ static inline uint32x4_t rgba_tint(uint32x4_t source, uint32_t tint, uint32_t wh
 }
 
 static inline uint32x4_t rgba_over(uint32x4_t source, uint32x4_t destination,
-                                  uint32_t premultiplied) {
+                                   uint32_t premultiplied) {
     uint32x4_t alpha = vmulq_n_u32(vshrq_n_u32(source, 24), 0x01010101);
     uint8x16_t a = vreinterpretq_u8_u32(alpha);
     uint8x16_t inverse = vsubq_u8(vdupq_n_u8(255), a);

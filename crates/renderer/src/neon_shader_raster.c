@@ -5,19 +5,22 @@
 
 typedef void (*FillHsl)(void *, uint32_t, struct Batch *, size_t);
 
-static inline uint32_t blend_channel(uint32_t src, uint32_t dst, uint32_t alpha,
-                                     uint32_t inverse, uint32_t premultiplied) {
-    if (!premultiplied) return (src * alpha + dst * inverse) / 255;
+static inline uint32_t blend_channel(uint32_t src, uint32_t dst, uint32_t alpha, uint32_t inverse,
+                                     uint32_t premultiplied) {
+    if (!premultiplied)
+        return (src * alpha + dst * inverse) / 255;
     uint32_t value = src + dst * inverse / 255;
     return value < 255 ? value : 255;
 }
 
 static inline __attribute__((always_inline)) void
 finish_batch(uint32_t effect, const struct Sprite *p, const struct Shader *shader,
-             struct Batch *batch, const uint32_t *destinations, size_t count,
-             uint8_t *target, void *cache, FillHsl fill_hsl, const struct NoiseAxes *axes) {
-    if (!count) return;
-    if (effect != 3) fill_hsl(cache, effect, batch, count);
+             struct Batch *batch, const uint32_t *destinations, size_t count, uint8_t *target,
+             void *cache, FillHsl fill_hsl, const struct NoiseAxes *axes) {
+    if (!count)
+        return;
+    if (effect != 3)
+        fill_hsl(cache, effect, batch, count);
     shade_effect(effect, shader, batch, (count + 3) & ~(size_t)3, axes);
     for (size_t i = 0; i < count; ++i) {
         uint32_t src = batch->rgba[i], alpha = src >> 24;
@@ -29,10 +32,10 @@ finish_batch(uint32_t effect, const struct Sprite *p, const struct Shader *shade
             memcpy(&dst, out, 4);
             uint32_t inverse = 255 - alpha;
             uint32_t red = blend_channel(src & 255, dst & 255, alpha, inverse, p->premultiplied);
-            uint32_t green = blend_channel((src >> 8) & 255, (dst >> 8) & 255,
-                                           alpha, inverse, p->premultiplied);
-            uint32_t blue = blend_channel((src >> 16) & 255, (dst >> 16) & 255,
-                                          alpha, inverse, p->premultiplied);
+            uint32_t green =
+                blend_channel((src >> 8) & 255, (dst >> 8) & 255, alpha, inverse, p->premultiplied);
+            uint32_t blue = blend_channel((src >> 16) & 255, (dst >> 16) & 255, alpha, inverse,
+                                          p->premultiplied);
             alpha += (dst >> 24) * inverse / 255;
             uint32_t result = red | (green << 8) | (blue << 16) | (alpha << 24);
             memcpy(out, &result, 4);
@@ -51,9 +54,8 @@ draw_shader(uint32_t effect, const struct Sprite *p, const struct Shader *shader
     size_t used = 0;
     struct NoiseAxes axes;
     const struct NoiseAxes *lookup = NULL;
-    if ((effect == 4 || effect == 5) && shader->noise_axes &&
-        shader->texture[0] > 0 && shader->texture[0] < 256 &&
-        shader->texture[1] > 0 && shader->texture[1] < 256) {
+    if ((effect == 4 || effect == 5) && shader->noise_axes && shader->texture[0] > 0 &&
+        shader->texture[0] < 256 && shader->texture[1] > 0 && shader->texture[1] < 256) {
         float scale = effect == 4 ? 250 : 50;
         axes.columns = (uint32_t)shader->texture[0] + 1;
         axes.rows = (uint32_t)shader->texture[1] + 1;
@@ -78,7 +80,8 @@ draw_shader(uint32_t effect, const struct Sprite *p, const struct Shader *shader
         clip_axis(&v_axis, bv, &first, &last);
         for (int32_t x = first; x < last; x += 4) {
             uint32_t count = (uint32_t)(last - x);
-            if (count > 4) count = 4;
+            if (count > 4)
+                count = 4;
             F xf = S((float)x) + lanes;
             F u = S(m[0]) * xf + S(bu), v = S(m[3]) * xf + S(bv);
             uint32x4_t col = vcvtq_u32_f32(S(r[0]) + u);
@@ -89,21 +92,23 @@ draw_shader(uint32_t effect, const struct Sprite *p, const struct Shader *shader
             vst1q_u32(indices, row * vdupq_n_u32(p->source_width) + col);
             vst1q_u32(mask, active);
             for (uint32_t n = 0; n < count; ++n)
-                if (mask[n]) memcpy(&samples[n], source + indices[n] * 4, 4);
+                if (mask[n])
+                    memcpy(&samples[n], source + indices[n] * 4, 4);
             if (overlay) {
                 // Keep each atlas origin in its original floating-point gather.
                 // The caller guarantees binary overlay alpha and matching state.
                 uint32x4_t top_col = vcvtq_u32_f32(S(overlay->region[0]) + u);
                 uint32x4_t top_row = vcvtq_u32_f32(S(overlay->region[1]) + v);
-                uint32x4_t top_active =
-                    vcltq_u32(top_col, vdupq_n_u32(overlay->source_width)) &
-                    vcltq_u32(top_row, vdupq_n_u32(overlay->source_height));
+                uint32x4_t top_active = vcltq_u32(top_col, vdupq_n_u32(overlay->source_width)) &
+                                        vcltq_u32(top_row, vdupq_n_u32(overlay->source_height));
                 vst1q_u32(indices, top_row * vdupq_n_u32(overlay->source_width) + top_col);
                 vst1q_u32(mask, top_active);
                 for (uint32_t n = 0; n < count; ++n) {
                     uint32_t top = 0;
-                    if (mask[n]) memcpy(&top, overlay_source + indices[n] * 4, 4);
-                    if ((top >> 24) == 255) samples[n] = top;
+                    if (mask[n])
+                        memcpy(&top, overlay_source + indices[n] * 4, 4);
+                    if ((top >> 24) == 255)
+                        samples[n] = top;
                 }
                 active |= top_active;
             }
@@ -120,21 +125,23 @@ draw_shader(uint32_t effect, const struct Sprite *p, const struct Shader *shader
                 green = p->white_mask ? tg : vshrq_n_u32(vmulq_n_u32(green * tg, 32897), 23);
                 blue = p->white_mask ? tb : vshrq_n_u32(vmulq_n_u32(blue * tb, 32897), 23);
                 alpha = vshrq_n_u32(vmulq_n_u32(alpha * vdupq_n_u32(p->tint >> 24), 32897), 23);
-                packed = red | vshlq_n_u32(green, 8) | vshlq_n_u32(blue, 16) |
-                         vshlq_n_u32(alpha, 24);
+                packed =
+                    red | vshlq_n_u32(green, 8) | vshlq_n_u32(blue, 16) | vshlq_n_u32(alpha, 24);
             }
             vst1q_u32(samples, packed);
             float us[4], vs[4];
             vst1q_f32(us, u / S(r[2]));
             vst1q_f32(vs, v / S(r[3]));
             for (uint32_t n = 0; n < count; ++n) {
-                if (!mask[n]) continue;
+                if (!mask[n])
+                    continue;
                 batch.rgba[used] = samples[n];
                 batch.u[used] = us[n];
                 batch.v[used] = vs[n];
                 destinations[used] = ((uint32_t)y * p->target_width + (uint32_t)x + n) * 4;
                 if (++used == 32) {
-                    finish_batch(effect, p, shader, &batch, destinations, used, target, cache, fill_hsl, lookup);
+                    finish_batch(effect, p, shader, &batch, destinations, used, target, cache,
+                                 fill_hsl, lookup);
                     used = 0;
                 }
             }
@@ -146,23 +153,37 @@ draw_shader(uint32_t effect, const struct Sprite *p, const struct Shader *shader
 void balatro_shaded_sprite(uint32_t effect, const struct Sprite *p, const struct Shader *shader,
                            const uint8_t *source, uint8_t *target, void *cache, FillHsl fill_hsl) {
     switch (effect) {
-    case 1: draw_shader(1, p, shader, source, target, cache, fill_hsl, NULL, NULL); break;
-    case 2: draw_shader(2, p, shader, source, target, cache, fill_hsl, NULL, NULL); break;
-    case 3: draw_shader(3, p, shader, source, target, cache, fill_hsl, NULL, NULL); break;
-    case 4: draw_shader(4, p, shader, source, target, cache, fill_hsl, NULL, NULL); break;
-    case 5: draw_shader(5, p, shader, source, target, cache, fill_hsl, NULL, NULL); break;
-    case 6: draw_shader(6, p, shader, source, target, cache, fill_hsl, NULL, NULL); break;
+    case 1:
+        draw_shader(1, p, shader, source, target, cache, fill_hsl, NULL, NULL);
+        break;
+    case 2:
+        draw_shader(2, p, shader, source, target, cache, fill_hsl, NULL, NULL);
+        break;
+    case 3:
+        draw_shader(3, p, shader, source, target, cache, fill_hsl, NULL, NULL);
+        break;
+    case 4:
+        draw_shader(4, p, shader, source, target, cache, fill_hsl, NULL, NULL);
+        break;
+    case 5:
+        draw_shader(5, p, shader, source, target, cache, fill_hsl, NULL, NULL);
+        break;
+    case 6:
+        draw_shader(6, p, shader, source, target, cache, fill_hsl, NULL, NULL);
+        break;
     }
 }
 
 void balatro_shaded_sprite_pair(uint32_t effect, const struct Sprite *base,
-                               const struct Sprite *overlay, const struct Shader *shader,
-                               const uint8_t *source, const uint8_t *overlay_source,
-                               uint8_t *target, void *cache, FillHsl fill_hsl) {
+                                const struct Sprite *overlay, const struct Shader *shader,
+                                const uint8_t *source, const uint8_t *overlay_source,
+                                uint8_t *target, void *cache, FillHsl fill_hsl) {
     switch (effect) {
-    case 4: draw_shader(4, base, shader, source, target, cache, fill_hsl,
-                        overlay, overlay_source); break;
-    case 5: draw_shader(5, base, shader, source, target, cache, fill_hsl,
-                        overlay, overlay_source); break;
+    case 4:
+        draw_shader(4, base, shader, source, target, cache, fill_hsl, overlay, overlay_source);
+        break;
+    case 5:
+        draw_shader(5, base, shader, source, target, cache, fill_hsl, overlay, overlay_source);
+        break;
     }
 }

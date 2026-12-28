@@ -61,10 +61,18 @@ capture_clock_state() {
         return 1
     fi
     case "$CPU_INITIAL:$GOVERNOR_INITIAL" in
-        *[!0-9a-zA-Z_:-]*|:*|*:) CPU_INITIAL=; GOVERNOR_INITIAL=; return 1 ;;
+        *[!0-9a-zA-Z_:-]* | :* | *:)
+            CPU_INITIAL=
+            GOVERNOR_INITIAL=
+            return 1
+            ;;
     esac
     case "$CPU_INITIAL" in
-        *[!0-9]*) CPU_INITIAL=; GOVERNOR_INITIAL=; return 1 ;;
+        *[!0-9]*)
+            CPU_INITIAL=
+            GOVERNOR_INITIAL=
+            return 1
+            ;;
     esac
     return 0
 }
@@ -73,7 +81,10 @@ set_clock() {
     target=${BALATRO_CPU_MHZ:-off}
     if [ "$target" != off ]; then
         case "$target" in
-            ''|*[!0-9]*) echo 'BALATRO_CPU_MHZ must be off or 1200-1600' >&2; return 1 ;;
+            '' | *[!0-9]*)
+                echo 'BALATRO_CPU_MHZ must be off or 1200-1600' >&2
+                return 1
+                ;;
         esac
         if [ "$target" -lt 1200 ] || [ "$target" -gt 1600 ]; then
             echo 'BALATRO_CPU_MHZ must be off or 1200-1600' >&2

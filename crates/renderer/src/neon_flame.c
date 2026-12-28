@@ -37,8 +37,9 @@ void balatro_flame_density4(const float *params, const float *xs, float y, float
               xcosf(y2 * V(0.91213f) - V(0.13582f * speed));
     }
     F dx = sx / V(scale) * V(5), dy = (sy - V(rise)) / V(scale) * V(5);
-    F smoke = vmaxq_f32(root(dx * dx + dy * dy) + V(0.1f) * (root(ux * ux + uy * uy) - V(0.5f)), V(0)) *
-              V(2.0f / (2.0f + intensity * 0.2f));
+    F smoke =
+        vmaxq_f32(root(dx * dx + dy * dy) + V(0.1f) * (root(ux * ux + uy * uy) - V(0.5f)), V(0)) *
+        V(2.0f / (2.0f + intensity * 0.2f));
     F fade = V(fmaxf(2.0f - 0.3f * intensity, 0.0f)) *
              vmaxq_f32(V(2) * (uy - V(0.5f)) * (uy - V(0.5f)), V(0));
     vst1q_f32(output, smoke + fade);
