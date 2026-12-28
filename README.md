@@ -22,11 +22,10 @@ audio; let it finish. If interrupted, launch again to resume.
 Saves are stored in `Saves/CurrentProfile/saves/Balatro`. Back them up before
 updating.
 
-The port keeps the stock 1200 MHz CPU clock (`Eco 1200 MHz`) by default. You can
-switch live between `Eco 1200 MHz` and `Performance 1500 MHz` under Options >
-Settings > Graphics > Preset, or override the launch clock with `BALATRO_CPU_MHZ`
-(1200-1600) in `script.sh`; it uses Onion's clock helper and restores the
-previous clock on exit.
+The port leaves the CPU clock alone (stock is 1200 MHz) until you choose
+`Eco 1200 MHz` or `Performance 1500 MHz` under Options > Settings > Graphics >
+Preset. To use another clock, set `BALATRO_CPU_MHZ` (1200-1600) in `script.sh`;
+this hides the preset. The previous clock is restored on exit.
 
 Look settings are exported near the end of `script.sh`; edit their defaults
 there. `BALATRO_SCANLINES` (0-100, default 18) darkens alternate rows,

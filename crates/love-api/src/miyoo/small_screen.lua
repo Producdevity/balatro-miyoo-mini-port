@@ -1200,16 +1200,8 @@ end
 
 local function current_miyoo_preset_index()
     local graphics = G and G.SETTINGS and G.SETTINGS.GRAPHICS
-    local saved = graphics and graphics.miyoo_preset
-    if saved then
-        local index = miyoo_preset_by_id(saved)
-        return index
-    end
-    local override = env_cpu_mhz_override()
-    if override and override >= 1500 then
-        return 2
-    end
-    return 1
+    local index = miyoo_preset_by_id(graphics and graphics.miyoo_preset)
+    return index
 end
 
 local function apply_cpu_clock_mhz(mhz)
@@ -1219,17 +1211,10 @@ local function apply_cpu_clock_mhz(mhz)
 end
 
 function G.SVMM_apply_saved_preset()
-    G.SETTINGS = G.SETTINGS or {}
-    G.SETTINGS.GRAPHICS = G.SETTINGS.GRAPHICS or {}
-    local saved = G.SETTINGS.GRAPHICS.miyoo_preset
+    local saved = G.SETTINGS and G.SETTINGS.GRAPHICS and G.SETTINGS.GRAPHICS.miyoo_preset
+    if not saved or env_cpu_mhz_override() then return end
     local _, preset = miyoo_preset_by_id(saved)
-    if not saved then
-        G.SETTINGS.GRAPHICS.miyoo_preset = preset.id
-    end
-    if env_cpu_mhz_override() then return end
-    if preset.id ~= 'eco' then
-        apply_cpu_clock_mhz(preset.mhz)
-    end
+    apply_cpu_clock_mhz(preset.mhz)
 end
 
 G.FUNCS.change_miyoo_preset = function(args)
@@ -1247,7 +1232,7 @@ local original_settings_tab = G.UIDEF and G.UIDEF.settings_tab
 if original_settings_tab then
     function G.UIDEF.settings_tab(tab)
         local result = original_settings_tab(tab)
-        if tab == 'Graphics' and result and result.nodes then
+        if tab == 'Graphics' and result and result.nodes and not env_cpu_mhz_override() then
             table.insert(result.nodes, 1, create_option_cycle({
                 w = 5,
                 scale = 0.8,

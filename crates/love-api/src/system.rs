@@ -38,6 +38,7 @@ fn apply_cpu_clock(
                 "[clock] could not write clock marker {}: {error}",
                 marker.display()
             );
+            return Ok(false);
         }
     }
 
@@ -194,5 +195,14 @@ mod tests {
         assert!(marker.exists());
         assert_eq!(apply_cpu_clock(&dir.0, Some(&marker), 1200).unwrap(), false);
         assert_eq!(fs::read_to_string(&log_path).unwrap(), "1500\n1200\n");
+
+        let unwritable = dir.0.join("missing").join("marker");
+        assert_eq!(
+            apply_cpu_clock(&dir.0, Some(&unwritable), 1500).unwrap(),
+            false
+        );
+        assert_eq!(fs::read_to_string(&log_path).unwrap(), "1500\n1200\n");
+        assert_eq!(apply_cpu_clock(&dir.0, None, 1500).unwrap(), true);
+        assert_eq!(fs::read_to_string(&log_path).unwrap(), "1500\n1200\n1500\n");
     }
 }

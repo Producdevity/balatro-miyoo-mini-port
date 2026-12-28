@@ -785,16 +785,26 @@ pub(super) fn draw_region_to_buf(
         let edition = prepared.filter(|_| {
             matches!(dp.shader_effect, 3 | 4 | 5) && !pb.filter_linear && !pb.stencil_write_mode
         });
-        if let (Some(prepared), Some(inv)) = (edition, composite.inverse()) {
+        if let Some(prepared) = edition {
+            // Cover and sample the same pixels as draw_image_region.
+            let (x, y) = (dst_x as i32, dst_y as i32);
+            let (step_x, step_y) = (1.0 / final_sx, 1.0 / final_sy);
             prepared.draw(
                 pb,
                 [
-                    dst_x.floor() as i32,
-                    dst_y.floor() as i32,
-                    (dst_x + src_rw * final_sx).ceil() as i32,
-                    (dst_y + src_rh * final_sy).ceil() as i32,
+                    x,
+                    y,
+                    x + (src_rw * final_sx).ceil() as i32,
+                    y + (src_rh * final_sy).ceil() as i32,
                 ],
-                [inv.a, inv.b, inv.tx, inv.c, inv.d, inv.ty],
+                [
+                    step_x,
+                    0.0,
+                    -(x as f32 + 0.5) * step_x,
+                    0.0,
+                    step_y,
+                    -(y as f32 + 0.5) * step_y,
+                ],
                 replace,
             );
         } else {
@@ -901,4 +911,64 @@ pub(super) fn draw_region(
             None,
         );
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sprite_to_text::prepared_card::PreparedCard;
+
+    #[test]
+    fn cached_edition_cards_cover_the_same_pixels_as_direct_draws() {
+        let (width, height) = (16u32, 12u32);
+        let source: Vec<u8> = (0..width * height)
+            .flat_map(|n| {
+                let visible = (n % width * 5 + n / width * 3) % 7 < 3;
+                [180, 90, 40, if visible { 255 } else { 0 }]
+            })
+            .collect();
+        let params = DissolveParams {
+            shader_effect: 3,
+            ..DissolveParams::NONE
+        };
+        let card = PreparedCard::shaded(&source, width, [0, 0, width, height], params).unwrap();
+        for scale in [0.5, 0.75, 1.0, 1.5, 2.0] {
+            for offset in [4.0, 4.3, 4.5, 4.9] {
+                let coverage = |prepared| {
+                    let mut target = PixelBuffer::new(48, 48);
+                    target.pixels.fill(0);
+                    draw_region_to_buf(
+                        &mut target,
+                        &source,
+                        width,
+                        height,
+                        0.0,
+                        0.0,
+                        width as f32,
+                        height as f32,
+                        offset,
+                        offset,
+                        0.0,
+                        scale,
+                        scale,
+                        0.0,
+                        0.0,
+                        &Transform::default(),
+                        [255; 4],
+                        false,
+                        false,
+                        params,
+                        prepared,
+                    );
+                    let alpha: Vec<bool> =
+                        target.pixels.chunks_exact(4).map(|p| p[3] != 0).collect();
+                    alpha
+                };
+                assert!(
+                    coverage(Some(&card)) == coverage(None),
+                    "scale {scale}, offset {offset}"
+                );
+            }
+        }
+    }
 }
