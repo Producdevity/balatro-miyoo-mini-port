@@ -647,9 +647,9 @@ fn graphics_preset_prepends_above_other_options_and_applies_clock() {
         .unwrap();
     lua.load(
         r#"
-        -- Fresh install defaults to Eco 1200 MHz without calling cpuclock unnecessarily.
+        -- The clock is left alone until a preset is chosen.
         G.SVMM_apply_saved_preset()
-        assert(G.SETTINGS.GRAPHICS.miyoo_preset == 'eco')
+        assert(G.SETTINGS.GRAPHICS.miyoo_preset == nil)
         assert(#clock_calls == 0)
 
         local tab = G.UIDEF.settings_tab('Graphics')
@@ -677,6 +677,7 @@ fn graphics_preset_prepends_above_other_options_and_applies_clock() {
         env_values.BALATRO_CPU_MHZ = '1600'
         G.SVMM_apply_saved_preset()
         assert(#clock_calls == 2)
+        assert(#G.UIDEF.settings_tab('Graphics').nodes == 4)
         env_values.BALATRO_CPU_MHZ = nil
 
         -- Switching back to Eco applies 1200 MHz live.
@@ -685,6 +686,10 @@ fn graphics_preset_prepends_above_other_options_and_applies_clock() {
         assert(G.SETTINGS.GRAPHICS.miyoo_preset == 'eco')
         assert(clock_calls[3] == 1200)
         assert(save_calls == 2 and G.FILE_HANDLER.force == true)
+
+        -- Startup reapplies a chosen Eco preset.
+        G.SVMM_apply_saved_preset()
+        assert(clock_calls[4] == 1200)
         "#,
     )
     .exec()

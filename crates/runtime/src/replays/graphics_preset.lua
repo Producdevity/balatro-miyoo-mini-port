@@ -61,7 +61,7 @@ return function(frame)
             return node.config and node.config.focus_args and node.config.focus_args.type == 'cycle'
         end)
         assert(cycle, 'Preset option cycle not found')
-        assert(G.SETTINGS.GRAPHICS.miyoo_preset == 'eco', 'expected default eco preset')
+        assert(G.SETTINGS.GRAPHICS.miyoo_preset == nil, 'expected no saved preset')
         G.CONTROLLER:snap_to{node = cycle}
         phase, wait = 4, frame + 3
     elseif phase == 4 and frame > wait then
