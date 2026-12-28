@@ -15,6 +15,8 @@ The check script runs rustfmt, the workspace tests, launcher tests and package
 replacement tests. Install ShellCheck to include shell linting. GitHub Actions
 runs the checks on Linux and macOS, without game files or device access.
 
+Run `pre-commit run --all-files` to format and lint the code before committing.
+
 ## ARM build
 
 The build currently uses Rust, Zig, cargo-zigbuild, Docker, curl, tar and make.
