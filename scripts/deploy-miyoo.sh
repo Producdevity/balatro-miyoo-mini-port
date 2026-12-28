@@ -37,7 +37,7 @@ game_files() {
     for path in "$1"/*; do
         [ -f "$path" ] || continue
         case "$(basename -- "$path" | tr '[:upper:]' '[:lower:]')" in
-            balatro|balatro.exe|balatro.love) printf '%s\n' "$path" ;;
+            balatro | balatro.exe | balatro.love) printf '%s\n' "$path" ;;
         esac
     done
 }

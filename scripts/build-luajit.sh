@@ -9,8 +9,14 @@ OUT=${BALATRO_LUAJIT_DIR:-$ROOT/target/luajit-armv7-musl}
 TARGET_CFLAGS=${BALATRO_LUAJIT_TARGET_CFLAGS:-}
 CONFIG=$OUT/build-config
 
-command -v cargo >/dev/null 2>&1 || { echo "cargo is required" >&2; exit 1; }
-command -v docker >/dev/null 2>&1 || { echo "docker is required" >&2; exit 1; }
+command -v cargo >/dev/null 2>&1 || {
+    echo "cargo is required" >&2
+    exit 1
+}
+command -v docker >/dev/null 2>&1 || {
+    echo "docker is required" >&2
+    exit 1
+}
 
 if [ -f "$OUT/libluajit-5.1.a" ] && [ -f "$OUT/libgcc.a" ]; then
     if [ -z "$TARGET_CFLAGS" ] && [ ! -f "$CONFIG" ]; then
@@ -31,7 +37,10 @@ if [ ! -d "$SOURCE" ]; then
     cargo fetch --locked >/dev/null
     SOURCE=$(find "$CARGO_HOME/registry/src" -maxdepth 2 -type d -name "luajit-src-$VERSION" -print -quit)
 fi
-[ -n "$SOURCE" ] || { echo "LuaJIT source was not found in the Cargo cache" >&2; exit 1; }
+[ -n "$SOURCE" ] || {
+    echo "LuaJIT source was not found in the Cargo cache" >&2
+    exit 1
+}
 
 mkdir -p "$OUT"
 docker run --rm --platform linux/arm/v7 \

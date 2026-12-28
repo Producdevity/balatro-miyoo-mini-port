@@ -2,7 +2,10 @@
 
 prepare_output() {
     case "$OUT" in
-        ''|/|.|..|*/.|*/..) echo "Invalid package directory: $OUT" >&2; exit 1 ;;
+        '' | / | . | .. | */. | */..)
+            echo "Invalid package directory: $OUT" >&2
+            exit 1
+            ;;
     esac
     mkdir -p "$(dirname -- "$OUT")"
     OUT=$(CDPATH='' cd -- "$(dirname -- "$OUT")" && pwd)/$(basename -- "$OUT")
@@ -10,7 +13,10 @@ prepare_output() {
         echo "Refusing to replace a directory that is not a Balatro package: $OUT" >&2
         exit 1
     fi
-    [ ! -L "$OUT" ] || { echo "Package directory must not be a symlink" >&2; exit 1; }
+    [ ! -L "$OUT" ] || {
+        echo "Package directory must not be a symlink" >&2
+        exit 1
+    }
     STAGING=$(mktemp -d "$OUT.tmp.XXXXXX")
     PREVIOUS=$STAGING.previous
     ARCHIVE_TEMP=

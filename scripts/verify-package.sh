@@ -6,8 +6,11 @@ CONTENTS=${2:-with-game}
 GAME_DIR=$PACKAGE/Roms/PORTS/Games/Balatro
 
 case "$CONTENTS" in
-    with-game|runtime-only) ;;
-    *) echo "unknown package type: $CONTENTS" >&2; exit 1 ;;
+    with-game | runtime-only) ;;
+    *)
+        echo "unknown package type: $CONTENTS" >&2
+        exit 1
+        ;;
 esac
 
 for file in \
@@ -26,9 +29,11 @@ for file in \
     "$GAME_DIR/licenses/musl.txt" \
     "$GAME_DIR/licenses/GCC-exception-3.1.txt" \
     "$GAME_DIR/licenses/GPL-3.0-or-later.txt" \
-    "$PACKAGE/Roms/PORTS/Shortcuts/Strategy/Balatro.notfound"
-do
-    [ -s "$file" ] || { echo "missing package file: $file" >&2; exit 1; }
+    "$PACKAGE/Roms/PORTS/Shortcuts/Strategy/Balatro.notfound"; do
+    [ -s "$file" ] || {
+        echo "missing package file: $file" >&2
+        exit 1
+    }
 done
 
 if [ "$CONTENTS" = with-game ]; then
@@ -51,14 +56,17 @@ else
     fi
     find "$PACKAGE" -type f | while IFS= read -r path; do
         case "${path#"$PACKAGE"/}" in
-            README.txt|Roms/PORTS/Shortcuts/Strategy/Balatro.notfound|\
-            Roms/PORTS/Games/Balatro/balatro-runtime|\
-            Roms/PORTS/Games/Balatro/balatro-audio|\
-            Roms/PORTS/Games/Balatro/script.sh|\
-            Roms/PORTS/Games/Balatro/NOTICE|\
-            Roms/PORTS/Games/Balatro/licenses/*.txt|\
-            Roms/PORTS/Games/Balatro/licenses/Rust-standard-library.html) ;;
-            *) echo "Unexpected release file: $path" >&2; exit 1 ;;
+            README.txt | Roms/PORTS/Shortcuts/Strategy/Balatro.notfound | \
+                Roms/PORTS/Games/Balatro/balatro-runtime | \
+                Roms/PORTS/Games/Balatro/balatro-audio | \
+                Roms/PORTS/Games/Balatro/script.sh | \
+                Roms/PORTS/Games/Balatro/NOTICE | \
+                Roms/PORTS/Games/Balatro/licenses/*.txt | \
+                Roms/PORTS/Games/Balatro/licenses/Rust-standard-library.html) ;;
+            *)
+                echo "Unexpected release file: $path" >&2
+                exit 1
+                ;;
         esac
     done
 fi
@@ -99,8 +107,7 @@ strings "$GAME_DIR/balatro-runtime" | grep -q '\[audio\] 44100 Hz stereo'
 strings "$GAME_DIR/balatro-runtime" | grep -q '\[ui\] normalized invalid colour type='
 if find "$GAME_DIR" -type f -name '._*' | grep -q . ||
     [ -e "$PACKAGE/Roms/PORTS/Shortcuts/Strategy/._Balatro.notfound" ] ||
-    [ -e "$PACKAGE/Roms/PORTS/Imgs/._Balatro.png" ]
-then
+    [ -e "$PACKAGE/Roms/PORTS/Imgs/._Balatro.png" ]; then
     echo "package contains macOS metadata files" >&2
     exit 1
 fi

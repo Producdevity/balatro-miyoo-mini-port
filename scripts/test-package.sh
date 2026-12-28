@@ -57,8 +57,14 @@ ln -s "$OUT" "$WORK/link"
 
 mkdir "$WORK/unrelated"
 printf keep >"$WORK/unrelated/file"
-if (OUT=$WORK/unrelated; prepare_output) 2>/dev/null; then exit 1; fi
+if (
+    OUT=$WORK/unrelated
+    prepare_output
+) 2>/dev/null; then exit 1; fi
 [ "$(cat "$WORK/unrelated/file")" = keep ]
-if (OUT=$WORK/link; prepare_output) 2>/dev/null; then exit 1; fi
+if (
+    OUT=$WORK/link
+    prepare_output
+) 2>/dev/null; then exit 1; fi
 
 echo 'Package replacement tests passed'

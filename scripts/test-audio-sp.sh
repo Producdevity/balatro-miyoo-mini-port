@@ -1,7 +1,11 @@
 #!/bin/sh
 set -eu
 SP_HOST=${SP_HOST:-muos-sp}
-case "$SP_HOST" in ''|-*) echo 'Invalid SP_HOST' >&2; exit 1 ;; esac
+case "$SP_HOST" in '' | -*)
+    echo 'Invalid SP_HOST' >&2
+    exit 1
+    ;;
+esac
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 OUT=$ROOT/target/audio-tests
 mkdir -p "$OUT"
@@ -9,7 +13,7 @@ sh "$ROOT/scripts/build-audio.sh"
 zig cc -target arm-linux-gnueabihf.2.23 -mcpu=cortex_a7 -O2 -shared -fPIC \
     -Wall -Wextra -Werror "$ROOT/native/tests/oss-output.c" -ldl -pthread -o "$OUT/oss-output.so"
 REMOTE=$(ssh -o ConnectTimeout=8 "$SP_HOST" 'mktemp -d /tmp/balatro-audio.XXXXXX')
-case "$REMOTE" in /tmp/balatro-audio.*) ;; *) exit 1;; esac
+case "$REMOTE" in /tmp/balatro-audio.*) ;; *) exit 1 ;; esac
 scp "$OUT/oss-output.so" "$ROOT/target/armv7-unknown-linux-musleabihf/release/balatro-audio" "$SP_HOST:$REMOTE/" >/dev/null
 # This preload routes every DSP open to an anonymous pipe. It never opens hardware.
 # shellcheck disable=SC2029

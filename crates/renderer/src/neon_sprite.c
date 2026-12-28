@@ -12,9 +12,7 @@ typedef float32x4_t F;
 #define U4(x) vdupq_n_u32(x)
 #define F4(x) vdupq_n_f32(x)
 
-static inline U div255(U x) {
-    return vshrq_n_u32(vmulq_n_u32(x, 32897), 23);
-}
+static inline U div255(U x) { return vshrq_n_u32(vmulq_n_u32(x, 32897), 23); }
 
 static inline uint32_t any(U mask) {
     uint32x2_t halves = vorr_u32(vget_low_u32(mask), vget_high_u32(mask));
@@ -27,7 +25,8 @@ static inline uint32_t all(U mask) {
 }
 
 static inline U channel(U src, U dst, U alpha, U inverse, uint32_t premultiplied) {
-    if (premultiplied) return vminq_u32(src + div255(dst * inverse), U4(255));
+    if (premultiplied)
+        return vminq_u32(src + div255(dst * inverse), U4(255));
     return div255(src * alpha + dst * inverse);
 }
 
@@ -54,12 +53,15 @@ draw_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target, int 
             clip_axis(&v_axis, bv, &first, &last);
             // Source bounds can round differently after adding the atlas
             // offset. Trim those endpoints before any unchecked gather.
-            while (first < last && !source_contains(p, first, bu, bv)) ++first;
-            while (first < last && !source_contains(p, last - 1, bu, bv)) --last;
+            while (first < last && !source_contains(p, first, bu, bv))
+                ++first;
+            while (first < last && !source_contains(p, last - 1, bu, bv))
+                --last;
         }
         for (int32_t x = first; x < last; x += 4) {
             uint32_t count = (uint32_t)(last - x);
-            if (count > 4) count = 4;
+            if (count > 4)
+                count = 4;
             F xf = F4((float)x) + lane;
             F u = F4(m[0]) * xf + base_u, v = F4(m[3]) * xf + base_v;
             U active = U4(UINT32_MAX);
@@ -67,9 +69,10 @@ draw_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target, int 
             col -= U4(origin_x);
             row -= U4(origin_y);
             if (!row_spans) {
-                active = vcgeq_f32(u, F4(0)) & vcgeq_f32(v, F4(0)) &
-                         vcltq_f32(u, F4(r[2])) & vcltq_f32(v, F4(r[3]));
-                active &= vcltq_u32(col, U4(p->source_width)) & vcltq_u32(row, U4(p->source_height));
+                active = vcgeq_f32(u, F4(0)) & vcgeq_f32(v, F4(0)) & vcltq_f32(u, F4(r[2])) &
+                         vcltq_f32(v, F4(r[3]));
+                active &=
+                    vcltq_u32(col, U4(p->source_width)) & vcltq_u32(row, U4(p->source_height));
             }
             U offsets = row * U4(p->source_width) + col;
             uint32_t indices[4], mask[4], samples[4] = {0}, background[4] = {0};
@@ -81,14 +84,17 @@ draw_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target, int 
                     memcpy(&samples[n], source + indices[n] * 4, 4);
             } else {
                 for (uint32_t n = 0; n < count; ++n)
-                    if (row_spans || mask[n]) memcpy(&samples[n], source + indices[n] * 4, 4);
+                    if (row_spans || mask[n])
+                        memcpy(&samples[n], source + indices[n] * 4, 4);
             }
             U packed = vld1q_u32(samples);
             U alpha = vshrq_n_u32(packed, 24);
             active &= vcgtq_u32(alpha, U4(0));
-            if (p->alpha_shortcuts && !any(active)) continue;
+            if (p->alpha_shortcuts && !any(active))
+                continue;
             if (packed_pixels) {
-                if (!white) packed = rgba_tint(packed, p->tint, p->white_mask);
+                if (!white)
+                    packed = rgba_tint(packed, p->tint, p->white_mask);
                 alpha = vshrq_n_u32(packed, 24);
                 if (p->alpha_shortcuts && count == 4 &&
                     all(p->replace ? active : vceqq_u32(alpha, byte))) {
@@ -96,7 +102,8 @@ draw_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target, int 
                     continue;
                 }
                 U dst;
-                if (count == 4) dst = vreinterpretq_u32_u8(vld1q_u8(out));
+                if (count == 4)
+                    dst = vreinterpretq_u32_u8(vld1q_u8(out));
                 else {
                     memcpy(background, out, count * 4);
                     dst = vld1q_u32(background);
@@ -106,7 +113,8 @@ draw_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target, int 
                     packed = rgba_over(packed, dst, p->premultiplied);
                 }
                 packed = vbslq_u32(active, packed, dst);
-                if (count == 4) vst1q_u8(out, vreinterpretq_u8_u32(packed));
+                if (count == 4)
+                    vst1q_u8(out, vreinterpretq_u8_u32(packed));
                 else {
                     vst1q_u32(background, packed);
                     memcpy(out, background, count * 4);
@@ -123,7 +131,8 @@ draw_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target, int 
             }
             if (p->alpha_shortcuts && count == 4 &&
                 all(p->replace ? active : vceqq_u32(alpha, byte))) {
-                packed = red | vshlq_n_u32(green, 8) | vshlq_n_u32(blue, 16) | vshlq_n_u32(alpha, 24);
+                packed =
+                    red | vshlq_n_u32(green, 8) | vshlq_n_u32(blue, 16) | vshlq_n_u32(alpha, 24);
                 vst1q_u8(out, vreinterpretq_u8_u32(packed));
                 continue;
             }
@@ -138,7 +147,8 @@ draw_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target, int 
                 active &= vcgtq_u32(alpha, U4(0));
                 U inverse = byte - alpha;
                 red = channel(red, dst & byte, alpha, inverse, p->premultiplied);
-                green = channel(green, vshrq_n_u32(dst, 8) & byte, alpha, inverse, p->premultiplied);
+                green =
+                    channel(green, vshrq_n_u32(dst, 8) & byte, alpha, inverse, p->premultiplied);
                 blue = channel(blue, vshrq_n_u32(dst, 16) & byte, alpha, inverse, p->premultiplied);
                 alpha += div255(vshrq_n_u32(dst, 24) * inverse);
             }
@@ -156,17 +166,23 @@ draw_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target, int 
 
 void balatro_nearest_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target) {
     if (p->packed_pixels) {
-        if (p->row_spans) draw_sprite(p, source, target, 1, 1, 0, 0);
-        else draw_sprite(p, source, target, 0, 1, 0, 0);
+        if (p->row_spans)
+            draw_sprite(p, source, target, 1, 1, 0, 0);
+        else
+            draw_sprite(p, source, target, 0, 1, 0, 0);
     } else {
-        if (p->row_spans) draw_sprite(p, source, target, 1, 0, 0, 0);
-        else draw_sprite(p, source, target, 0, 0, 0, 0);
+        if (p->row_spans)
+            draw_sprite(p, source, target, 1, 0, 0, 0);
+        else
+            draw_sprite(p, source, target, 0, 0, 0, 0);
     }
 }
 
 void balatro_prepared_sprite(const struct Sprite *p, const uint8_t *source, uint8_t *target,
                              uint32_t origin_x, uint32_t origin_y) {
     // Keep atlas rounding, then translate into the cropped prepared image.
-    if (p->packed_pixels) draw_sprite(p, source, target, 0, 1, origin_x, origin_y);
-    else draw_sprite(p, source, target, 0, 0, origin_x, origin_y);
+    if (p->packed_pixels)
+        draw_sprite(p, source, target, 0, 1, origin_x, origin_y);
+    else
+        draw_sprite(p, source, target, 0, 0, origin_x, origin_y);
 }

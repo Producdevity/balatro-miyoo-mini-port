@@ -8,21 +8,25 @@ static int passed(const struct Axis *axis, int32_t x, float base, float edge) {
     return axis->slope > 0 ? value >= edge : value < edge;
 }
 
-static int32_t crossing(const struct Axis *axis, int32_t start, int32_t end,
-                         float base, float edge) {
+static int32_t crossing(const struct Axis *axis, int32_t start, int32_t end, float base,
+                        float edge) {
     double estimate = ((double)edge - (double)base) * axis->reciprocal - 0.5;
     int32_t x = estimate <= start ? start : estimate >= end ? end : (int32_t)estimate;
     // Correct the estimate using the raster loop's float evaluation, including
     // boundary rounding. There is no change to texture sampling coordinates.
-    while (x > start && passed(axis, x - 1, base, edge)) --x;
-    while (x < end && !passed(axis, x, base, edge)) ++x;
+    while (x > start && passed(axis, x - 1, base, edge))
+        --x;
+    while (x < end && !passed(axis, x, base, edge))
+        ++x;
     return x;
 }
 
 static void clip_axis(const struct Axis *axis, float base, int32_t *start, int32_t *end) {
-    if (*start >= *end) return;
+    if (*start >= *end)
+        return;
     if (axis->slope == 0) {
-        if (!(base >= 0 && base < axis->limit)) *end = *start;
+        if (!(base >= 0 && base < axis->limit))
+            *end = *start;
         return;
     }
     float entry = axis->slope > 0 ? 0 : axis->limit;

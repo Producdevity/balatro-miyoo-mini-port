@@ -1,19 +1,30 @@
 #!/bin/sh
 set -eu
 SP_HOST=${SP_HOST:-muos-sp}
-case "$SP_HOST" in ''|-*) echo 'Invalid SP_HOST' >&2; exit 1 ;; esac
+case "$SP_HOST" in '' | -*)
+    echo 'Invalid SP_HOST' >&2
+    exit 1
+    ;;
+esac
 
 ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 PACKAGE=${PACKAGE:-$ROOT/artifacts/balatro-miyoo}
 GAME=$PACKAGE/Roms/PORTS/Games/Balatro
 CYCLES=${CYCLES:-30}
 RESULTS=$ROOT/artifacts/startup-test/$(date +%Y%m%d-%H%M%S)
-case "$CYCLES" in ''|*[!0-9]*|0) echo 'CYCLES must be positive' >&2; exit 1;; esac
-[ "$CYCLES" -le 100 ] || { echo 'At most 100 startups per run' >&2; exit 1; }
+case "$CYCLES" in '' | *[!0-9]* | 0)
+    echo 'CYCLES must be positive' >&2
+    exit 1
+    ;;
+esac
+[ "$CYCLES" -le 100 ] || {
+    echo 'At most 100 startups per run' >&2
+    exit 1
+}
 "$ROOT/scripts/verify-package.sh" "$PACKAGE"
 mkdir -p "$RESULTS"
 REMOTE=$(ssh -o ConnectTimeout=8 "$SP_HOST" 'mktemp -d /tmp/balatro-startup.XXXXXX')
-case "$REMOTE" in /tmp/balatro-startup.*) ;; *) exit 1;; esac
+case "$REMOTE" in /tmp/balatro-startup.*) ;; *) exit 1 ;; esac
 printf '%s\n' "$REMOTE" >"$RESULTS/remote.txt"
 scp "$GAME/balatro-runtime" "$GAME/Balatro" "$SP_HOST:$REMOTE/" >/dev/null
 
