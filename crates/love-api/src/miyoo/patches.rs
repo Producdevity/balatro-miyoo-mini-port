@@ -313,6 +313,38 @@ const MIYOO_CARD_DRAW_ENTRY: &str = r#"function Card:draw(layer)
     end
 "#;
 
+// The game draws a frame to its canvas and composites that canvas last. Both
+// halves must change together: compositing an unused canvas blanks the screen.
+fn draw_directly_to_screen(script: &mut String) -> bool {
+    let mut offset = 0;
+    let mut target = None;
+    let mut final_pass = None;
+    let mut end = None;
+    for line in script.split_inclusive('\n') {
+        let code: String = line.chars().filter(|c| !c.is_whitespace()).collect();
+        if target.is_none() {
+            if matches!(
+                code.as_str(),
+                "love.graphics.setCanvas{self.CANVAS}" | "love.graphics.setCanvas(self.CANVAS)"
+            ) {
+                target = Some(offset..offset + line.len());
+            }
+        } else if final_pass.is_none() && code.starts_with("love.graphics.setCanvas(") {
+            final_pass = Some(offset);
+        } else if final_pass.is_some() && code.starts_with("timer_checkpoint('canvas','draw')") {
+            end = Some(offset);
+            break;
+        }
+        offset += line.len();
+    }
+    let (Some(target), Some(final_pass), Some(end)) = (target, final_pass, end) else {
+        return false;
+    };
+    script.replace_range(final_pass..end, "    love.graphics.setShader()\n\n");
+    script.replace_range(target, "    love.graphics.setCanvas()\n");
+    true
+}
+
 pub(crate) fn patch_miyoo_script(file_path: &str, data: &mut Vec<u8>) {
     let normalized = file_path.replace('\\', "/");
     let replacements: &[(&str, &str)] = match normalized.as_str() {
@@ -369,22 +401,6 @@ pub(crate) fn patch_miyoo_script(file_path: &str, data: &mut Vec<u8>) {
             (
                 "FONTSCALE = 0.12, squish",
                 "FONTSCALE = 0.42, LAYOUT_FONTSCALE = 0.12, squish",
-            ),
-            (
-                "love.graphics.setCanvas{self.CANVAS}",
-                "love.graphics.setCanvas()",
-            ),
-            (
-                "        love.graphics.draw(self.CANVAS, 0, 0)",
-                "        -- The software renderer already drew this frame to the screen.",
-            ),
-            (
-                "love.graphics.setCanvas(G.AA_CANVAS)",
-                "love.graphics.setCanvas()",
-            ),
-            (
-                "    if G.AA_CANVAS then \n        love.graphics.push()\n            love.graphics.scale(1/G.CANV_SCALE)\n            love.graphics.draw(G.AA_CANVAS, 0, 0)\n        love.graphics.pop()\n    end",
-                "    -- CRT and antialiasing are disabled, so there is no final canvas to composite.",
             ),
             (
                 "        for k, v in pairs(self.MOVEABLES) do\n            if v.FRAME.MOVE < G.FRAMES.MOVE then v:move(move_dt) end\n        end\n                    timer_checkpoint('move', 'update')\n        \n        for k, v in pairs(self.MOVEABLES) do\n            v:update(dt*self.SPEEDFACTOR)\n            v.states.collide.is = false\n        end",
@@ -675,18 +691,8 @@ pub(crate) fn patch_miyoo_script(file_path: &str, data: &mut Vec<u8>) {
     {
         script.insert_str(0, MIYOO_CLASSIFIED_MOVEABLE_SCAN);
     }
-    if normalized == "game.lua" {
-        let final_pass_start = "love.graphics.pop()\n    \n    love.graphics.setCanvas()";
-        let final_pass_end = "    timer_checkpoint('canvas', 'draw')";
-        if let Some(start) = script.find(final_pass_start) {
-            if let Some(end_offset) = script[start..].find(final_pass_end) {
-                let end = start + end_offset;
-                script.replace_range(
-                    start..end,
-                    "love.graphics.pop()\n\n    love.graphics.setShader()\n\n",
-                );
-            }
-        }
+    if normalized == "game.lua" && !draw_directly_to_screen(&mut script) {
+        eprintln!("[patch] game.lua: unknown final draw pass; using the game's canvas");
     }
     if matches!(
         normalized.as_str(),

@@ -266,17 +266,44 @@ end
         .expect("patched DynaText should parse");
 }
 
+const FRAME_DRAW: &str = "    love.graphics.setCanvas{self.CANVAS}
+    love.graphics.push()
+    love.graphics.pop()
+
+    love.graphics.setCanvas(G.AA_CANVAS)
+    G.SHADERS['CRT']:send('time', 400)
+        love.graphics.draw(self.CANVAS, 0, 0)
+    love.graphics.setCanvas()
+    timer_checkpoint('canvas', 'draw')
+";
+
 #[test]
 fn miyoo_draws_directly_to_the_screen() {
-    let mut script = b"love.graphics.setCanvas{self.CANVAS}\n        love.graphics.draw(self.CANVAS, 0, 0)\nlove.graphics.setCanvas(G.AA_CANVAS)\n    if G.AA_CANVAS then \n        love.graphics.push()\n            love.graphics.scale(1/G.CANV_SCALE)\n            love.graphics.draw(G.AA_CANVAS, 0, 0)\n        love.graphics.pop()\n    end".to_vec();
-    patch_miyoo_script("game.lua", &mut script);
-    let script = String::from_utf8(script).unwrap();
+    for source in [
+        FRAME_DRAW.to_owned(),
+        FRAME_DRAW
+            .replace("\n\n", "\n    \n")
+            .replace("        ", "\t"),
+        FRAME_DRAW.replace('\n', "\r\n"),
+        FRAME_DRAW.replace("{self.CANVAS}", "(self.CANVAS)"),
+    ] {
+        let mut script = source.into_bytes();
+        patch_miyoo_script("game.lua", &mut script);
+        let script = String::from_utf8(script).unwrap();
+        assert!(!script.contains("CANVAS"), "{script}");
+        assert!(!script.contains("CRT"));
+        assert_eq!(script.matches("love.graphics.setCanvas()").count(), 1);
+        assert!(script.contains("love.graphics.setShader()"));
+        assert!(script.contains("timer_checkpoint('canvas', 'draw')"));
+    }
+}
 
-    assert!(script.contains("love.graphics.setCanvas()"));
-    assert!(!script.contains("love.graphics.setCanvas{self.CANVAS}"));
-    assert!(!script.contains("love.graphics.draw(self.CANVAS, 0, 0)"));
-    assert!(!script.contains("love.graphics.setCanvas(G.AA_CANVAS)"));
-    assert!(!script.contains("love.graphics.draw(G.AA_CANVAS, 0, 0)"));
+#[test]
+fn unknown_final_pass_keeps_the_game_canvas() {
+    let source = FRAME_DRAW.replace("timer_checkpoint('canvas', 'draw')", "");
+    let mut script = source.clone().into_bytes();
+    patch_miyoo_script("game.lua", &mut script);
+    assert_eq!(String::from_utf8(script).unwrap(), source);
 }
 
 #[test]
@@ -315,17 +342,6 @@ fn real_game_clears_the_screen_before_drawing() {
         .exec()
         .unwrap();
     assert!(lua.globals().get::<bool>("cleared").unwrap());
-}
-
-#[test]
-fn miyoo_removes_the_unused_final_shader_pass() {
-    let mut script = b"love.graphics.pop()\n    \n    love.graphics.setCanvas(G.AA_CANVAS)\n    G.SHADERS['CRT']:send('time', 400)\n    love.graphics.draw(self.CANVAS, 0, 0)\n    timer_checkpoint('canvas', 'draw')".to_vec();
-    patch_miyoo_script("game.lua", &mut script);
-    let script = String::from_utf8(script).unwrap();
-    assert!(!script.contains("G.SHADERS['CRT']:send"));
-    assert!(!script.contains("love.graphics.draw(self.CANVAS"));
-    assert!(script.contains("love.graphics.setShader()"));
-    assert!(script.contains("timer_checkpoint('canvas', 'draw')"));
 }
 
 #[test]
