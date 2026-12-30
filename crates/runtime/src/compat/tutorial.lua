@@ -1,16 +1,11 @@
--- Skip tutorial — tutorial events block ROUND_EVAL progression,
--- and tutorial check forces seed="TUTORIAL" (same game every time).
--- Must set tutorial_complete=true BEFORE start_run so the seed line
--- sees it and calls generate_starting_seed() instead.
+-- Skip the tutorial: its events block ROUND_EVAL, and its saved progress forces
+-- the "TUTORIAL" seed and the first tags, voucher and shop.
 local _orig_start_run = Game and Game.start_run
 if _orig_start_run then
     Game.start_run = function(self, args)
-        -- Set BEFORE start_run so seed generation uses random seed
         if G and G.SETTINGS then
             G.SETTINGS.tutorial_complete = true
-            G.SETTINGS.tutorial_progress = G.SETTINGS.tutorial_progress or {}
-            G.SETTINGS.tutorial_progress.completed_parts = G.SETTINGS.tutorial_progress.completed_parts or {}
-            G.SETTINGS.tutorial_progress.completed_parts.big_blind = true
+            G.SETTINGS.tutorial_progress = nil
         end
         local ret = _orig_start_run(self, args)
         -- Also clear tutorial event queue after run starts

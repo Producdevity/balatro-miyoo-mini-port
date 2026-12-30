@@ -13,6 +13,8 @@ mod platform;
 mod queued_present;
 mod runner;
 mod setup;
+#[cfg(test)]
+mod tutorial_tests;
 
 use std::path::PathBuf;
 
